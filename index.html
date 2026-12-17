@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>接続ID ビューア</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 24px;
+      line-height: 1.6;
+    }
+    .id-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 18px;
+    }
+    button {
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid #9ca3af;
+      background: #ffffff;
+    }
+    button:hover {
+      background: #e5e7eb;
+    }
+    .status {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #374151;
+    }
+  </style>
+</head>
+<body>
+  <h1>接続ID</h1>
+
+  <div class="id-box">
+    <!-- 入力欄ではなくテキスト表示なので、画面上からは書き換えられない -->
+    <span id="connectionId">読み込み中...</span>
+    <button id="copyBtn" type="button" disabled>Copy</button>
+  </div>
+
+  <div id="status" class="status"></div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const idEl = document.getElementById("connectionId");
+    const copyBtn = document.getElementById("copyBtn");
+    const statusEl = document.getElementById("status");
+
+    async function loadConnectionId() {
+      // 例: world_settings テーブルの 1件目から connection_id を取得
+      const { data, error } = await supabase
+        .from("world_settings")
+        .select("connection_id")
+        .limit(1)
+        .single();
+
+      if (error || !data?.connection_id) {
+        idEl.textContent = "取得できませんでした";
+        statusEl.textContent = error ? error.message : "接続IDが未設定です";
+        return;
+      }
+
+      idEl.textContent = data.connection_id;
+      copyBtn.disabled = false;
+    }
+
+    copyBtn.addEventListener("click", async () => {
+      const text = idEl.textContent;
+      if (!text || copyBtn.disabled) return;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        statusEl.textContent = "クリップボードにコピーしました！";
+      } catch {
+        statusEl.textContent = "コピーに失敗しました（HTTPS環境か確認してください）";
+      }
+    });
+
+    loadConnectionId();
+  </script>
+</body>
+</html>
